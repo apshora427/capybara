@@ -110,6 +110,17 @@ const noteEmojis = ["💙","✨","🌸","💌","🫶","🌷","💖","🌙","🧸
 
 const brightestMessage = "This star shines the brightest, just like you shine the brightest in my eyes.";
 
+const finalePhotos = {
+  her: 'images/her.png',
+  eyes: 'images/her-eyes.png'
+};
+
+const finaleState = {
+  revealed: false,
+  loaded: {},
+  promises: {}
+};
+
 const state = {
   currentPage: 'sky',
   visited: new Set(),
@@ -549,6 +560,7 @@ function buildStarsPage() {
   state.starsBuilt = true;
   buildStarField();
   renderReasonStars();
+  preloadFinalePhotos();
 }
 
 function renderReasonStars() {
@@ -667,6 +679,153 @@ function openBrightestNote() {
   modal.setAttribute('aria-hidden', 'false');
 }
 
+/* ==================== FINALE ==================== */
+function getFinalePhoto(key) {
+  if (finaleState.loaded[key]) return Promise.resolve(finaleState.loaded[key]);
+  if (!finaleState.promises[key]) {
+    finaleState.promises[key] = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        finaleState.loaded[key] = img;
+        resolve(img);
+      };
+      img.onerror = () => {
+        finaleState.promises[key] = null;
+        reject(new Error('Could not load ' + key));
+      };
+      img.src = finalePhotos[key];
+    });
+  }
+  return finaleState.promises[key];
+}
+
+function preloadFinalePhotos() {
+  Object.keys(finalePhotos).forEach(getFinalePhoto);
+}
+
+function sizePhotoCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.max(1, Math.round(rect.width * dpr));
+  const ch = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== cw) canvas.width = cw;
+  if (canvas.height !== ch) canvas.height = ch;
+  return { ctx: canvas.getContext('2d'), cw, ch };
+}
+
+function drawPhotoFull(canvas, img) {
+  if (!canvas || !img) return;
+  if (canvas._revealRAF) {
+    cancelAnimationFrame(canvas._revealRAF);
+    canvas._revealRAF = null;
+  }
+  const sized = sizePhotoCanvas(canvas);
+  const ctx = sized.ctx;
+  ctx.clearRect(0, 0, sized.cw, sized.ch);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, sized.cw, sized.ch);
+}
+
+function revealPhoto(canvas, img, opts) {
+  if (!canvas || !img) return;
+  const options = opts || {};
+  const duration = options.duration || 2200;
+  const cols = options.cols || 18;
+  const delay = options.delay || 0;
+
+  const sized = sizePhotoCanvas(canvas);
+  const ctx = sized.ctx;
+  const cw = sized.cw;
+  const ch = sized.ch;
+  ctx.clearRect(0, 0, cw, ch);
+
+  const off = document.createElement('canvas');
+  off.width = cw;
+  off.height = ch;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  octx.drawImage(img, 0, 0, cw, ch);
+
+  // break the picture into little text-like blocks and reveal them in a messy order
+  const tileW = cw / cols;
+  const rows = Math.max(1, Math.round(ch / tileW));
+  const tileH = ch / rows;
+  const tiles = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) tiles.push([c, r]);
+  }
+  for (let i = tiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = tiles[i];
+    tiles[i] = tiles[j];
+    tiles[j] = t;
+  }
+
+  if (canvas._revealRAF) cancelAnimationFrame(canvas._revealRAF);
+  const start = performance.now() + delay;
+  const perTile = duration / tiles.length;
+  let drawn = 0;
+
+  function step(now) {
+    if (now < start) {
+      canvas._revealRAF = requestAnimationFrame(step);
+      return;
+    }
+    const target = Math.min(tiles.length, Math.floor((now - start) / perTile) + 1);
+    for (; drawn < target; drawn++) {
+      const tile = tiles[drawn];
+      const sx = Math.floor(tile[0] * tileW);
+      const sy = Math.floor(tile[1] * tileH);
+      const ex = Math.min(cw, Math.ceil((tile[0] + 1) * tileW));
+      const ey = Math.min(ch, Math.ceil((tile[1] + 1) * tileH));
+      ctx.drawImage(off, sx, sy, ex - sx, ey - sy, sx, sy, ex - sx, ey - sy);
+    }
+    if (drawn < tiles.length) {
+      canvas._revealRAF = requestAnimationFrame(step);
+    } else {
+      canvas._revealRAF = null;
+    }
+  }
+  canvas._revealRAF = requestAnimationFrame(step);
+}
+
+function openFinale() {
+  if (finaleState.revealed) return;
+  finaleState.revealed = true;
+
+  const btn = $('sunheart-btn');
+  const gallery = $('finale-gallery');
+  btn.classList.add('opened');
+  btn.setAttribute('aria-expanded', 'true');
+  gallery.classList.add('show');
+  gallery.setAttribute('aria-hidden', 'false');
+
+  const herCanvas = $('photo-canvas-her');
+  const eyesCanvas = $('photo-canvas-eyes');
+
+  Promise.all([getFinalePhoto('her'), getFinalePhoto('eyes')])
+    .then((photos) => {
+      requestAnimationFrame(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          drawPhotoFull(herCanvas, photos[0]);
+          drawPhotoFull(eyesCanvas, photos[1]);
+        } else {
+          revealPhoto(herCanvas, photos[0], { duration: 2600, cols: 18, delay: 140 });
+          revealPhoto(eyesCanvas, photos[1], { duration: 2000, cols: 22, delay: 650 });
+        }
+      });
+    })
+    .catch(() => {});
+
+  setTimeout(() => {
+    if (gallery.scrollIntoView) {
+      gallery.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 220);
+}
+
 /* ==================== WIRING ==================== */
 function init() {
   buildClouds();
@@ -680,6 +839,8 @@ function init() {
 
   $('gift-balloon').addEventListener('click', triggerGiftBalloon);
 
+  $('sunheart-btn').addEventListener('click', openFinale);
+
   $('note-back-btn').addEventListener('click', closeNote);
   $('note-close').addEventListener('click', closeNote);
   $('note-backdrop').addEventListener('click', closeNote);
@@ -689,10 +850,19 @@ function init() {
   });
 
   let starResizeTimer;
+  let finaleResizeTimer;
   window.addEventListener('resize', () => {
-    if (!state.starsBuilt) return;
-    clearTimeout(starResizeTimer);
-    starResizeTimer = setTimeout(renderReasonStars, 250);
+    if (state.starsBuilt) {
+      clearTimeout(starResizeTimer);
+      starResizeTimer = setTimeout(renderReasonStars, 250);
+    }
+    if (finaleState.revealed) {
+      clearTimeout(finaleResizeTimer);
+      finaleResizeTimer = setTimeout(() => {
+        drawPhotoFull($('photo-canvas-her'), finaleState.loaded.her);
+        drawPhotoFull($('photo-canvas-eyes'), finaleState.loaded.eyes);
+      }, 300);
+    }
   });
 }
 

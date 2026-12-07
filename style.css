@@ -1063,6 +1063,171 @@ img, svg { display: block; }
   margin-left: 4px;
 }
 
+/* ============ FINALE ============ */
+.finale {
+  position: relative;
+  z-index: 10;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 10px 24px 90px;
+  text-align: center;
+}
+
+.finale-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 26px;
+  padding: 26px 0 24px;
+}
+.finale-message {
+  flex: 1 1 320px;
+  max-width: 620px;
+  font-family: 'Caveat', cursive;
+  font-size: clamp(26px, 3.8vw, 40px);
+  line-height: 1.35;
+  color: #ffe8b0;
+  text-shadow: 0 0 26px rgba(255,220,140,0.35);
+}
+
+/* heart-sun button */
+.sunheart {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(96px, 13vw, 132px);
+  height: clamp(96px, 13vw, 132px);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  transition: transform 300ms ease;
+}
+.sunheart:hover { transform: scale(1.05); }
+.sunheart:active { transform: scale(0.97); }
+.sunheart-glow {
+  position: absolute;
+  inset: -32%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,214,140,0.5) 0%, rgba(255,170,110,0.18) 46%, transparent 70%);
+  filter: blur(10px);
+  animation: sunheartGlow 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.sunheart-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 16px rgba(255,200,120,0.6));
+  animation: sunheartBreath 4.5s ease-in-out infinite;
+}
+.sunheart-rays {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: sunheartSpin 30s linear infinite;
+}
+.sunheart-heart {
+  transform-box: fill-box;
+  transform-origin: 50% 62%;
+  animation: sunheartBeat 2.6s ease-in-out infinite;
+}
+.sunheart-hint {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ffd9a0;
+  opacity: 0.8;
+  transition: opacity 300ms ease;
+}
+.sunheart.opened { cursor: default; }
+.sunheart.opened .sunheart-hint { opacity: 0; }
+.sunheart.opened .sunheart-rays { animation-duration: 12s; }
+@keyframes sunheartBreath {
+  0%,100% { transform: scale(0.96) rotate(-2deg); }
+  50% { transform: scale(1.04) rotate(2deg); }
+}
+@keyframes sunheartBeat {
+  0%,100% { transform: scale(1); }
+  18% { transform: scale(1.1); }
+  36% { transform: scale(1); }
+}
+@keyframes sunheartSpin { to { transform: rotate(360deg); } }
+@keyframes sunheartGlow {
+  0%,100% { opacity: 0.6; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+/* photo reveal */
+.finale-gallery { display: none; text-align: left; }
+.finale-gallery.show { display: block; animation: finaleFade 900ms ease both; }
+@keyframes finaleFade {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.finale-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 6vw, 70px);
+  margin: clamp(46px, 8vw, 96px) auto;
+  max-width: 900px;
+}
+.finale-photo {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.finale-photo-her { width: clamp(200px, 28vw, 330px); aspect-ratio: 1000 / 1726; }
+.finale-photo-eyes { width: clamp(260px, 38vw, 430px); aspect-ratio: 1000 / 618; }
+.photo-aura {
+  position: absolute;
+  inset: -16%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(150,170,255,0.28) 0%, rgba(255,170,210,0.12) 42%, transparent 68%);
+  filter: blur(24px);
+  pointer-events: none;
+}
+.photo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 0 18px rgba(160,190,255,0.18)) saturate(1.08) brightness(1.06);
+}
+.finale-line {
+  flex: 1 1 250px;
+  max-width: 420px;
+  font-family: 'Caveat', cursive;
+  font-size: clamp(27px, 4.4vw, 46px);
+  line-height: 1.25;
+  color: #ffe9c4;
+  text-shadow: 0 0 24px rgba(255,210,150,0.3);
+}
+.finale-row-a .finale-line { text-align: left; }
+.finale-row-b .finale-line { text-align: right; }
+
+.finale-outro {
+  max-width: 720px;
+  margin: clamp(50px, 8vw, 94px) auto 0;
+  padding-top: 34px;
+  text-align: center;
+  border-top: 1px solid rgba(255,235,180,0.16);
+}
+.finale-final {
+  font-family: 'Caveat', cursive;
+  font-size: clamp(25px, 3.6vw, 37px);
+  line-height: 1.5;
+  color: #f3e8ff;
+  text-shadow: 0 0 28px rgba(180,150,255,0.28);
+}
+
 /* ============ RESPONSIVE ============ */
 @media (max-width: 800px) {
   .sky-content { padding: 24px 18px 150px; }
@@ -1091,6 +1256,26 @@ img, svg { display: block; }
   .capy-wrap { width: min(320px, 62vw); }
   .sorry-content { padding-top: 22px; }
   .gift-balloon-svg { width: 96px; }
+}
+@media (max-width: 720px) {
+  .finale { padding: 4px 18px 70px; }
+  .finale-head { gap: 32px; }
+  .finale-message { flex-basis: 100%; }
+  .finale-row {
+    flex-direction: column;
+    gap: 22px;
+    margin: 54px auto;
+    text-align: center;
+  }
+  .finale-row-b .finale-photo { order: 1; }
+  .finale-row-b .finale-line { order: 2; }
+  .finale-row-a .finale-line,
+  .finale-row-b .finale-line {
+    text-align: center;
+    max-width: 460px;
+  }
+  .finale-photo-her { width: min(76vw, 320px); }
+  .finale-photo-eyes { width: min(90vw, 440px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
